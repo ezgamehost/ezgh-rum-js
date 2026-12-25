@@ -38,7 +38,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
+        # The runner image has the libraries Chromium (its headless shell is what the tests run) and
+        # Firefox need, but not WebKit's.
+        include:
+          - { browser: chromium, install: --only-shell chromium }
+          - { browser: firefox, install: firefox }
+          - { browser: webkit, install: --with-deps webkit }
     steps:
       - uses: actions/checkout@v7
         with:
@@ -54,8 +59,10 @@ jobs:
           - run: bun run build
           - name: install ${{ matrix.browser }}
             run: |
-              sudo rm -f /var/lib/man-db/auto-update # no manual page index after each package
-              bunx playwright install --with-deps ${{ matrix.browser }}
+              # apt without syncing every file to disk or indexing manual pages
+              echo force-unsafe-io | sudo tee /etc/dpkg/dpkg.cfg.d/unsafe-io
+              sudo rm -f /var/lib/man-db/auto-update
+              bunx playwright install ${{ matrix.install }}
       # Its slow tests wait more than they compute: a worker for each CPU, not for every other one.
       - run: bun run e2e --project=${{ matrix.browser }} --workers=4
       - if: failure()
