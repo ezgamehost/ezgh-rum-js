@@ -59,12 +59,9 @@ jobs:
           - run: bun run build
           - name: install ${{ matrix.browser }}
             run: |
-              # apt without syncing every file to disk or indexing manual pages
-              echo force-unsafe-io | sudo tee /etc/dpkg/dpkg.cfg.d/unsafe-io
-              sudo rm -f /var/lib/man-db/auto-update
+              sudo rm -f /var/lib/man-db/auto-update # no manual page index after each package
               bunx playwright install ${{ matrix.install }}
-      # Its slow tests wait more than they compute: a worker for each CPU, not for every other one.
-      - run: bun run e2e --project=${{ matrix.browser }} --workers=4
+      - run: bun run e2e --project=${{ matrix.browser }}
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
